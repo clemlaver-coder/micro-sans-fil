@@ -6,3 +6,8 @@ dist
 public/icon-192.png
 public/icon-512.png
 public/apple-touch-icon.png
+
+# Android (généré)
+android/build
+android/micro-sans-fil.apk
+android/res/mipmap-xxxhdpi/

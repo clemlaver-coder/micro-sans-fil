@@ -1,4 +1,4 @@
-name: Déployer sur GitHub Pages
+name: Construire l'APK et publier sur GitHub Pages
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -24,11 +24,45 @@ jobs:
         with:
           node-version: 22
 
-      - name: Installer les dépendances
-        run: npm install --no-audit --no-fund
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
-      - name: Construire l'application
-        run: npm run build
+      - name: Installer le SDK Android
+        run: |
+          SDK="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$SDK/platforms" "$SDK/build-tools"
+          curl -sSL -o "$RUNNER_TEMP/platform-35.zip" https://dl.google.com/android/repository/platform-35_r02.zip
+          unzip -q "$RUNNER_TEMP/platform-35.zip" -d "$SDK/platforms"
+          curl -sSL -o "$RUNNER_TEMP/build-tools-35.zip" https://dl.google.com/android/repository/build-tools_r35_linux.zip
+          unzip -q "$RUNNER_TEMP/build-tools-35.zip" -d "$RUNNER_TEMP/bt"
+          mv "$RUNNER_TEMP"/bt/android-* "$SDK/build-tools/35.0.0"
+          rm -rf "$RUNNER_TEMP/bt"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+
+      - name: Construire l'application web
+        run: npm install --no-audit --no-fund && npm run build
+
+      - name: Construire l'APK Android
+        run: bash android/build-apk.sh
+
+      - name: Ajouter l'APK au site
+        run: cp android/micro-sans-fil.apk dist/micro-sans-fil.apk
+
+      - name: Publier la version avec l'APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-v1.0.0"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" android/micro-sans-fil.apk --clobber
+          else
+            gh release create "$TAG" android/micro-sans-fil.apk \
+              --title "Micro sans fil 1.0.0 — APK Android" \
+              --notes "APK de l'application Android native Micro sans fil. Compatible Android 7.0 et plus." \
+              --latest
+          fi
 
       - uses: actions/configure-pages@v5
 
