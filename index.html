@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0719" />
+    <meta name="description" content="Votre téléphone devient un micro sans fil : votre voix sort sur l'enceinte Bluetooth connectée." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Micro" />
+    <title>Micro sans fil</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  </head>
+  <body>
+    <div id="app" class="app" data-state="idle" data-mode="open">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2.5" width="6" height="11.5" rx="3" />
+              <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" />
+              <path d="M12 18v3" />
+              <path d="M8.5 21h7" />
+            </svg>
+          </span>
+          <div>
+            <h1>Micro sans fil</h1>
+            <p class="brand-sub">Téléphone → enceinte Bluetooth</p>
+          </div>
+        </div>
+        <span id="status-pill" class="pill" data-tone="idle" role="status" aria-live="polite">Micro coupé</span>
+      </header>
+
+      <main class="stage">
+        <section id="setup" class="card setup" aria-labelledby="setup-title">
+          <h2 id="setup-title">Comment faire</h2>
+          <ol class="steps">
+            <li>
+              <span class="step-num" aria-hidden="true">1</span>
+              <span>Connectez votre enceinte en <strong>Bluetooth</strong> et montez le son du téléphone.</span>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">2</span>
+              <span>Activez le micro et acceptez la demande d'accès au micro.</span>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">3</span>
+              <span>Parlez près du téléphone : votre voix sort sur l'enceinte.</span>
+            </li>
+          </ol>
+        </section>
+
+        <p id="message" class="message" role="alert" hidden></p>
+
+        <section class="meter-wrap" aria-label="Niveau du son envoyé à l'enceinte">
+          <div id="vu" class="vu" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Niveau de sortie">
+            <div id="vu-fill" class="vu-fill"></div>
+          </div>
+          <div class="vu-scale" aria-hidden="true"><span>doux</span><span>fort</span></div>
+        </section>
+
+        <section class="control">
+          <button id="main-btn" class="mic-btn" type="button" aria-label="Activer le micro">
+            <span class="mic-ring" aria-hidden="true"></span>
+            <span id="main-icon" class="mic-icon" aria-hidden="true"></span>
+          </button>
+          <p id="main-hint" class="hint">Appuyez pour activer le micro</p>
+        </section>
+
+        <section class="card controls" aria-label="Réglages">
+          <div class="field">
+            <div class="field-head">
+              <label for="volume">Volume du micro</label>
+              <output id="volume-out" for="volume">100 %</output>
+            </div>
+            <input id="volume" type="range" min="0" max="150" step="5" value="100" />
+          </div>
+
+          <fieldset class="field">
+            <legend>Mode</legend>
+            <div class="segmented">
+              <label>
+                <input type="radio" name="mode" value="open" checked />
+                <span>Micro ouvert</span>
+              </label>
+              <label>
+                <input type="radio" name="mode" value="ptt" />
+                <span>Appuyer pour parler</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <label class="switch">
+            <input id="gate" type="checkbox" checked />
+            <span class="switch-ui" aria-hidden="true"></span>
+            <span class="switch-text">
+              <strong>Filtre anti-bruit</strong>
+              <small>Coupe le souffle et le bruit de fond quand vous ne parlez pas.</small>
+            </span>
+          </label>
+        </section>
+
+        <div class="actions">
+          <button id="stop-btn" class="btn-stop" type="button" hidden>Arrêter le micro</button>
+        </div>
+
+        <p id="mic-name" class="mic-name" hidden></p>
+      </main>
+
+      <details class="card tips" open>
+        <summary>Conseils pour un bon son</summary>
+        <ul>
+          <li>
+            <strong>Retard :</strong> le son Bluetooth arrive toujours avec un petit décalage (environ 0,2 s). C'est normal. Parlez un peu plus lentement et gardez le téléphone à la main.
+          </li>
+          <li>
+            <strong>Larsen :</strong> gardez au moins 1 à 2 m entre le téléphone et l'enceinte. Ne mettez pas le téléphone juste devant l'enceinte.
+          </li>
+          <li>
+            <strong>Volume :</strong> montez d'abord le son média du téléphone avec ses boutons, puis réglez le curseur ci-dessus.
+          </li>
+          <li>
+            <strong>L'écran :</strong> il reste allumé tant que le micro fonctionne.
+          </li>
+        </ul>
+      </details>
+
+      <p class="note">Ajoutez l'application à votre écran d'accueil pour l'utiliser en plein écran.</p>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
