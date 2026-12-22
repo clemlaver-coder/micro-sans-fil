@@ -1,0 +1,17 @@
+{
+  "name": "Micro sans fil",
+  "short_name": "Micro",
+  "description": "Votre téléphone devient un micro sans fil : votre voix sort sur l'enceinte Bluetooth connectée.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0719",
+  "theme_color": "#0d0719",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
