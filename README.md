@@ -57,7 +57,10 @@ Caractéristiques de l'EXE :
 - Aucune connexion Internet nécessaire. Le programme ne demande aucune permission. Si Windows bloque le micro, autorisez l'accès au micro dans Paramètres → Confidentialité et sécurité → Micro.
 - Le son sort sur la **sortie audio par défaut** de Windows : l'enceinte branchée en jack, un casque ou les haut-parleurs internes. Le nom de la sortie utilisée est affiché en bas de la fenêtre.
 - Si vous changez d'enceinte, faites-le avant d'activer le micro (sinon, arrêtez puis réactivez le micro).
-- Les réglages (volume, mode, filtre anti-bruit) sont mémorisés dans le registre de l'utilisateur.
+- **Seuil minimum réglable** (curseur « Seuil minimum », de −60 dB à −20 dB) : en dessous de ce niveau, le son est coupé. Plus le curseur est à droite, plus le bruit de fond est coupé.
+- **Bouton « Mesurer le bruit ambiant »** : restez silencieux 2 secondes. L'application mesure le bruit de fond et règle le seuil automatiquement (bruit mesuré + 6 dB).
+- **Réduction de bruit renforcée** : filtre passe-haut et passe-bas (grondement grave et souffle aigu coupés) et atténuation progressive autour du seuil.
+- Les réglages (volume, mode, filtre anti-bruit, seuil) sont mémorisés dans le registre de l'utilisateur.
 
 Compilation locale de l'EXE (sans Visual Studio) :
 
@@ -80,7 +83,7 @@ bash pc/build-exe.sh            # produit pc/micro-sans-fil-pc.exe
 - Gros bouton pour activer le micro.
 - Deux modes : **Micro ouvert** (appuyer pour couper le son) ou **Appuyer pour parler** (maintenir le bouton).
 - Volume du micro de 0 à 150 %.
-- **Filtre anti-bruit** : coupe le souffle et le bruit de fond quand vous ne parlez pas.
+- **Filtre anti-bruit** : coupe le souffle et le bruit de fond quand vous ne parlez pas. Sur PC, le seuil est réglable en dB et peut être mesuré automatiquement.
 - Limiteur doux pour éviter la saturation, et indicateur de niveau.
 - Les réglages sont mémorisés.
 - L'écran reste allumé pendant l'utilisation sur Android et sur le web.
@@ -117,9 +120,10 @@ Les icônes PNG et le fichier `public/icon.ico` sont générés automatiquement 
   - `src/com/clemlaver/microsansfil/MeterView.java`, `MicIconView.java` : vu-mètre et icône dessinés sur canevas.
   - `build-apk.sh` : compilation sans Gradle (aapt2, javac, d8, zipalign, apksigner).
 - `pc/` : application Windows native.
-  - `src/main.cpp` : interface (Win32 + GDI, sans bibliothèque externe) et logique de la fenêtre unique.
+  - `src/ui.h` : interface (Win32 + GDI, sans bibliothèque externe) : constantes, réglages, polices, dessin et disposition.
+  - `src/main.cpp` : actions (micro, filtre, mesure du bruit), fenêtre et point d'entrée.
   - `src/audio_engine.h`, `src/audio_engine.cpp` : chaîne audio native (waveIn → filtre anti-bruit → volume → waveOut sur la sortie par défaut de Windows).
-  - `src/dsp.h` : traitement du son (filtre anti-bruit, volume, limiteur doux, vu-mètre).
+  - `src/dsp.h` : traitement du son (filtres passe-haut/passe-bas, filtre anti-bruit, volume, limiteur doux, vu-mètre).
   - `app.manifest`, `resource.h` : manifeste Windows (échelle DPI) et icône de l'exécutable.
   - `build-exe.sh` : compilation croisée avec zig ou mingw-w64 (icône, manifeste, informations de version, liaison).
 - `scripts/generate-icons.mjs` : génération des icônes (PNG et ICO).
