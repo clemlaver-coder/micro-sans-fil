@@ -1,11 +1,12 @@
 # Micro sans fil
 
-Votre téléphone devient un micro sans fil pour votre enceinte Bluetooth : le micro du téléphone est capté, puis renvoyé dans la sortie audio du téléphone (donc dans l'enceinte connectée en Bluetooth).
+Votre appareil devient un micro pour votre enceinte : le micro est capté, puis renvoyé dans la sortie audio de l'appareil (l'enceinte connectée en Bluetooth sur téléphone, l'enceinte branchée en jack sur PC).
 
-Le projet contient **deux versions** de la même application :
+Le projet contient **trois versions** de la même application :
 
-- une **application Android native** (APK, code Java, sans navigateur) ;
-- une **application web installable** (PWA), pour les iPhone ou pour essayer sans installer d'APK.
+- une **application Android native** (APK, code Java, sans navigateur) : le micro du téléphone sort sur l'enceinte Bluetooth ;
+- une **application PC Windows native** (EXE, code C++ Win32, sans installation) : le micro de l'ordinateur sort sur l'enceinte branchée en jack (ou un casque) ;
+- une **application web installable** (PWA), pour les iPhone ou pour essayer sans installer de fichier.
 
 ## Application Android (APK)
 
@@ -37,7 +38,33 @@ export ANDROID_HOME=/chemin/vers/android-sdk
 bash android/build-apk.sh        # produit android/micro-sans-fil.apk
 ```
 
-L'APK est aussi construit et publié automatiquement à chaque envoi sur `main` (voir `.github/workflows/deploy.yml`).
+## Application PC (Windows)
+
+**Télécharger l'EXE :** https://clemlaver-coder.github.io/micro-sans-fil/micro-sans-fil-pc.exe
+
+Autre lien (page Releases) : https://github.com/clemlaver-coder/micro-sans-fil/releases/latest
+
+Installation et utilisation :
+
+1. Téléchargez le fichier `micro-sans-fil-pc.exe` sur l'ordinateur.
+2. Double-cliquez dessus. Si Windows affiche « Windows a protégé votre ordinateur » (SmartScreen, car le programme n'est pas signé), cliquez sur « Informations complémentaires » puis « Exécuter quand même ».
+3. Branchez l'enceinte sur la prise jack (ou un casque) de l'ordinateur : elle devient la sortie audio par défaut de Windows.
+4. Cliquez sur le gros bouton et parlez près du micro : votre voix sort sur l'enceinte.
+
+Caractéristiques de l'EXE :
+
+- Windows 10 ou Windows 11, 64 bits. Aucune installation : un seul fichier.
+- Aucune connexion Internet nécessaire. Le programme ne demande aucune permission. Si Windows bloque le micro, autorisez l'accès au micro dans Paramètres → Confidentialité et sécurité → Micro.
+- Le son sort sur la **sortie audio par défaut** de Windows : l'enceinte branchée en jack, un casque ou les haut-parleurs internes. Le nom de la sortie utilisée est affiché en bas de la fenêtre.
+- Si vous changez d'enceinte, faites-le avant d'activer le micro (sinon, arrêtez puis réactivez le micro).
+- Les réglages (volume, mode, filtre anti-bruit) sont mémorisés dans le registre de l'utilisateur.
+
+Compilation locale de l'EXE (sans Visual Studio) :
+
+```bash
+# Prérequis : Node.js et zig (https://ziglang.org/download) ou mingw-w64
+bash pc/build-exe.sh            # produit pc/micro-sans-fil-pc.exe
+```
 
 ## Application web (PWA)
 
@@ -48,20 +75,21 @@ L'APK est aussi construit et publié automatiquement à chaque envoi sur `main` 
 3. Appuyez sur le gros bouton pour activer le micro.
 4. Dans le menu du navigateur, choisissez « Ajouter à l'écran d'accueil » pour installer l'application.
 
-## Fonctions (les deux versions)
+## Fonctions (les trois versions)
 
 - Gros bouton pour activer le micro.
 - Deux modes : **Micro ouvert** (appuyer pour couper le son) ou **Appuyer pour parler** (maintenir le bouton).
 - Volume du micro de 0 à 150 %.
 - **Filtre anti-bruit** : coupe le souffle et le bruit de fond quand vous ne parlez pas.
 - Limiteur doux pour éviter la saturation, et indicateur de niveau.
-- L'écran reste allumé pendant l'utilisation. Les réglages sont mémorisés.
+- Les réglages sont mémorisés.
+- L'écran reste allumé pendant l'utilisation sur Android et sur le web.
 
 ## Bon à savoir
 
-- **Retard :** le son Bluetooth arrive toujours avec un petit décalage (environ 0,2 s). C'est normal.
-- **Larsen :** gardez 1 à 2 m entre le téléphone et l'enceinte.
-- Le son sort sur la sortie audio que le téléphone utilise pour les médias. Connectez l'enceinte avant d'activer le micro.
+- **Retard :** le son Bluetooth arrive toujours avec un petit décalage (environ 0,2 s). C'est normal. Sur PC avec une enceinte branchée en jack, le retard est très faible.
+- **Larsen :** gardez 1 à 2 m entre le micro et l'enceinte. Ne mettez pas le micro juste devant l'enceinte.
+- Le son sort sur la sortie audio que l'appareil utilise pour les médias. Connectez l'enceinte avant d'activer le micro.
 - Gardez l'application ouverte pendant l'utilisation.
 - La version web exige HTTPS (c'est le cas de GitHub Pages et de `localhost`).
 
@@ -73,9 +101,10 @@ npm run dev       # serveur local sur http://localhost:3002
 npm run build     # vérifie les types et construit l'application web dans dist/
 npm run preview   # sert le dossier dist/
 bash android/build-apk.sh   # construit l'APK Android
+bash pc/build-exe.sh        # construit l'EXE Windows
 ```
 
-Les icônes PNG sont générées automatiquement avant `dev`, `build` et la compilation Android par `scripts/generate-icons.mjs` (sans dépendance externe).
+Les icônes PNG et le fichier `public/icon.ico` sont générés automatiquement avant `dev`, `build`, la compilation Android et la compilation Windows par `scripts/generate-icons.mjs` (sans dépendance externe).
 
 ## Structure
 
@@ -87,5 +116,11 @@ Les icônes PNG sont générées automatiquement avant `dev`, `build` et la comp
   - `src/com/clemlaver/microsansfil/AudioEngine.java` : chaîne audio native (AudioRecord → filtre anti-bruit → volume → AudioTrack en sortie média).
   - `src/com/clemlaver/microsansfil/MeterView.java`, `MicIconView.java` : vu-mètre et icône dessinés sur canevas.
   - `build-apk.sh` : compilation sans Gradle (aapt2, javac, d8, zipalign, apksigner).
-- `scripts/generate-icons.mjs` : génération des icônes.
-- `.github/workflows/deploy.yml` : construit l'application web et l'APK, publie le site, l'APK et la version GitHub à chaque envoi sur `main`.
+- `pc/` : application Windows native.
+  - `src/main.cpp` : interface (Win32 + GDI, sans bibliothèque externe) et logique de la fenêtre unique.
+  - `src/audio_engine.h`, `src/audio_engine.cpp` : chaîne audio native (waveIn → filtre anti-bruit → volume → waveOut sur la sortie par défaut de Windows).
+  - `src/dsp.h` : traitement du son (filtre anti-bruit, volume, limiteur doux, vu-mètre).
+  - `app.manifest`, `resource.h` : manifeste Windows (échelle DPI) et icône de l'exécutable.
+  - `build-exe.sh` : compilation croisée avec zig ou mingw-w64 (icône, manifeste, informations de version, liaison).
+- `scripts/generate-icons.mjs` : génération des icônes (PNG et ICO).
+- `.github/workflows/deploy.yml` : construit l'application web, l'APK et l'EXE, publie le site, les fichiers et la version GitHub à chaque envoi sur `main`.

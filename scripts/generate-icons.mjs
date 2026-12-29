@@ -1,5 +1,5 @@
 // Génère les icônes PNG de l'application, sans dépendance externe.
-// Lancé automatiquement avant `npm run dev` et `npm run build`.
+// Lancé automatiquement avant `npm run dev`, `npm run build` et les compilations Android / Windows.
 // Les fichiers produits dans public/ ne sont pas versionnés.
 
 import { deflateSync } from 'node:zlib';
@@ -76,8 +76,9 @@ function micDistance(px, py) {
 
 // --- Rendu ---
 
-function renderRgb(size) {
-  const stride = size * 3 + 1;
+function renderRgb(size, withAlpha = false) {
+  const channels = withAlpha ? 4 : 3;
+  const stride = size * channels + 1;
   const raw = Buffer.alloc(stride * size);
   const scale = 512 / size;
 
@@ -89,7 +90,7 @@ function renderRgb(size) {
       const py = (y + 0.5) * scale;
 
       // Fond en dégradé diagonal.
-      let [r, g, b] = gradient((x + 0.5 + (y + 0.5)) / (2 * size));
+      let [r, g, b] = gradient(((x + 0.5) + (y + 0.5)) / (2 * size));
 
       // Halo doux derrière le micro.
       const halo = Math.max(0, 1 - Math.hypot(px - 256, py - 245) / 250);
@@ -104,16 +105,17 @@ function renderRgb(size) {
       g += (255 - g) * cover;
       b += (255 - b) * cover;
 
-      const out = row + 1 + x * 3;
+      const out = row + 1 + x * channels;
       raw[out] = Math.round(clamp01(r / 255) * 255);
       raw[out + 1] = Math.round(clamp01(g / 255) * 255);
       raw[out + 2] = Math.round(clamp01(b / 255) * 255);
+      if (withAlpha) raw[out + 3] = 255;
     }
   }
   return raw;
 }
 
-// --- Encodage PNG (RGB 8 bits) ---
+// --- Encodage PNG (RGB ou RGBA 8 bits) ---
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -140,12 +142,12 @@ function chunk(type, data) {
   return Buffer.concat([length, typeBuffer, data, crc]);
 }
 
-function encodePng(size, raw) {
+function encodePng(size, raw, withAlpha = false) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
   header[8] = 8; // 8 bits par canal
-  header[9] = 2; // couleur RGB
+  header[9] = withAlpha ? 6 : 2; // couleur RGB ou RGBA
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),
@@ -154,9 +156,42 @@ function encodePng(size, raw) {
   ]);
 }
 
+// Fichier .ico (images PNG) pour l'exécutable Windows.
+function encodeIco(entries) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2); // type : icône
+  header.writeUInt16LE(entries.length, 4);
+  const dir = Buffer.alloc(16 * entries.length);
+  let offset = 6 + 16 * entries.length;
+  entries.forEach((entry, i) => {
+    const o = i * 16;
+    const dim = entry.size >= 256 ? 0 : entry.size;
+    dir[o] = dim;
+    dir[o + 1] = dim;
+    dir[o + 2] = 0;
+    dir[o + 3] = 0;
+    dir.writeUInt16LE(1, o + 4);
+    dir.writeUInt16LE(32, o + 6);
+    dir.writeUInt32LE(entry.png.length, o + 8);
+    dir.writeUInt32LE(offset, o + 12);
+    offset += entry.png.length;
+  });
+  return Buffer.concat([header, dir, ...entries.map((entry) => entry.png)]);
+}
+
 mkdirSync(OUT_DIR, { recursive: true });
 for (const [size, name] of ICONS) {
   const png = encodePng(size, renderRgb(size));
   writeFileSync(join(OUT_DIR, name), png);
   console.log(`icône : public/${name} (${Math.round(png.length / 1024)} Ko)`);
 }
+
+const ico = encodeIco(
+  [256, 64, 48, 32, 16].map((size) => ({
+    size,
+    png: encodePng(size, renderRgb(size, true), true),
+  })),
+);
+writeFileSync(join(OUT_DIR, 'icon.ico'), ico);
+console.log(`icône : public/icon.ico (${Math.round(ico.length / 1024)} Ko)`);

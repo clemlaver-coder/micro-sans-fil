@@ -6,8 +6,13 @@ dist
 public/icon-192.png
 public/icon-512.png
 public/apple-touch-icon.png
+public/icon.ico
 
 # Android (généré)
 android/build
 android/micro-sans-fil.apk
 android/res/mipmap-xxxhdpi/
+
+# PC Windows (généré)
+pc/build
+pc/micro-sans-fil-pc.exe

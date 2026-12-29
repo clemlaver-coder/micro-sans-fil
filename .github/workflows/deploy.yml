@@ -1,4 +1,4 @@
-name: Construire l'APK et publier sur GitHub Pages
+name: Construire les applications et publier sur GitHub Pages
 
 on:
   push:
@@ -41,26 +41,42 @@ jobs:
           rm -rf "$RUNNER_TEMP/bt"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
 
+      - name: Installer le compilateur croisé Windows (zig)
+        run: |
+          ZIGDIR="$RUNNER_TEMP/zig"
+          mkdir -p "$ZIGDIR"
+          curl -sSL -o "$RUNNER_TEMP/zig.tar.xz" https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$ZIGDIR" --strip-components=1
+          echo "$ZIGDIR" >> "$GITHUB_PATH"
+
       - name: Construire l'application web
         run: npm install --no-audit --no-fund && npm run build
 
       - name: Construire l'APK Android
         run: bash android/build-apk.sh
 
-      - name: Ajouter l'APK au site
-        run: cp android/micro-sans-fil.apk dist/micro-sans-fil.apk
+      - name: Construire l'application PC (Windows)
+        run: bash pc/build-exe.sh
 
-      - name: Publier la version avec l'APK
+      - name: Ajouter les applications au site
+        run: |
+          cp android/micro-sans-fil.apk dist/micro-sans-fil.apk
+          cp pc/micro-sans-fil-pc.exe dist/micro-sans-fil-pc.exe
+
+      - name: Publier la version avec les applications
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="apk-v1.0.0"
+          TITLE="Micro sans fil 1.0.0 — Android (APK) et PC (Windows)"
+          NOTES="Applications Micro sans fil : APK pour Android 7.0 et plus, programme .exe pour Windows 10/11 (64 bits), et version web."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" android/micro-sans-fil.apk --clobber
+            gh release upload "$TAG" android/micro-sans-fil.apk pc/micro-sans-fil-pc.exe --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES"
           else
-            gh release create "$TAG" android/micro-sans-fil.apk \
-              --title "Micro sans fil 1.0.0 — APK Android" \
-              --notes "APK de l'application Android native Micro sans fil. Compatible Android 7.0 et plus." \
+            gh release create "$TAG" android/micro-sans-fil.apk pc/micro-sans-fil-pc.exe \
+              --title "$TITLE" \
+              --notes "$NOTES" \
               --latest
           fi
 
