@@ -196,6 +196,9 @@ void AudioEngine::run() {
   processor_.volume = volume_.load();
   processor_.gateEnabled = gate_.load();
   processor_.outputOpen = outputOpen_.load();
+  // Démarre directement dans le bon état : rien ne sort avant l'appui en mode « appuyer pour parler ».
+  if (!processor_.gateEnabled) processor_.gateGain = 1.0;
+  if (!processor_.outputOpen) processor_.outGain = 0.0;
   const ULONGLONG startTick = GetTickCount64();
 
   while (error.empty() && !stopRequested_.load()) {
