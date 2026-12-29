@@ -22,7 +22,14 @@ class AudioEngine {
   void setListener(void* ctx, MeterFn onMeter, ErrorFn onError);
   void setVolume(float value);
   void setGate(bool enabled);
+  void setGateThresholdDb(double db);
   void setOutputOpen(bool open);
+
+  // Mesure du bruit ambiant (2 s, sortie muette). Le résultat se récupère avec
+  // takeCalibrationDb() une fois isCalibrating() revenu à false.
+  void beginCalibrate();
+  bool isCalibrating() const { return calibrating_.load(); }
+  bool takeCalibrationDb(double* dbOut);
 
   // Ouvre le micro et la sortie, puis démarre le traitement.
   // Les erreurs d'ouverture sont signalées par le rappel onError.
@@ -42,9 +49,14 @@ class AudioEngine {
 
   std::atomic<float> volume_{1.0f};
   std::atomic<bool> gate_{true};
+  std::atomic<double> gateDb_{AudioProcessor::DEFAULT_GATE_DB};
   std::atomic<bool> outputOpen_{true};
   std::atomic<bool> running_{false};
   std::atomic<bool> stopRequested_{false};
+  std::atomic<bool> calibrateRequested_{false};
+  std::atomic<bool> calibrating_{false};
+  std::atomic<double> calibResultDb_{0.0};
+  std::atomic<bool> calibResultReady_{false};
 
   CRITICAL_SECTION lock_{};
   std::wstring error_;

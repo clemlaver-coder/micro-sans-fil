@@ -62,6 +62,21 @@ void AudioEngine::setGate(bool enabled) {
   gate_.store(enabled);
 }
 
+void AudioEngine::setGateThresholdDb(double db) {
+  gateDb_.store(db);
+}
+
+void AudioEngine::beginCalibrate() {
+  calibResultReady_.store(false);
+  calibrateRequested_.store(true);
+}
+
+bool AudioEngine::takeCalibrationDb(double* dbOut) {
+  if (!calibResultReady_.exchange(false)) return false;
+  if (dbOut) *dbOut = calibResultDb_.load();
+  return true;
+}
+
 void AudioEngine::setOutputOpen(bool open) {
   outputOpen_.store(open);
 }
@@ -82,6 +97,9 @@ std::wstring AudioEngine::lastError() {
 bool AudioEngine::start(std::wstring* error) {
   if (running_.load()) return true;
   stopRequested_.store(false);
+  calibrateRequested_.store(false);
+  calibrating_.store(false);
+  calibResultReady_.store(false);
   setError(L"");
   running_.store(true);
   thread_ = CreateThread(nullptr, 0, &AudioEngine::threadProc, this, 0, nullptr);
@@ -95,6 +113,8 @@ bool AudioEngine::start(std::wstring* error) {
 
 void AudioEngine::stop() {
   stopRequested_.store(true);
+  calibrateRequested_.store(false);
+  calibrating_.store(false);
   HANDLE t = thread_;
   if (t) {
     WaitForSingleObject(t, 3000);
@@ -196,12 +216,19 @@ void AudioEngine::run() {
   processor_.volume = volume_.load();
   processor_.gateEnabled = gate_.load();
   processor_.outputOpen = outputOpen_.load();
+  processor_.gateThresholdDb = gateDb_.load();
   // Démarre directement dans le bon état : rien ne sort avant l'appui en mode « appuyer pour parler ».
   if (!processor_.gateEnabled) processor_.gateGain = 1.0;
   if (!processor_.outputOpen) processor_.outGain = 0.0;
   const ULONGLONG startTick = GetTickCount64();
 
   while (error.empty() && !stopRequested_.load()) {
+    if (calibrateRequested_.exchange(false)) {
+      processor_.calibrating = true;
+      processor_.calibPower = 0.0;
+      processor_.calibSamples = 0;
+      calibrating_.store(true);
+    }
     bool didWork = false;
     for (int i = 0; i < kBuffers && error.empty(); i++) {
       if (!(inHdr[i].dwFlags & WHDR_DONE)) continue;
@@ -214,11 +241,17 @@ void AudioEngine::run() {
         processor_.volume = volume_.load();
         processor_.gateEnabled = gate_.load();
         processor_.outputOpen = outputOpen_.load();
+        processor_.gateThresholdDb = gateDb_.load();
         float meter = 0.0f;
         bool publish = processor_.process(inBuf[i], processed, n,
                                           static_cast<unsigned long long>(GetTickCount64() - startTick),
                                           &meter);
         if (publish && onMeter_) onMeter_(ctx_, meter);
+        if (calibrating_.load() && !processor_.calibrating) {
+          calibrating_.store(false);
+          calibResultDb_.store(processor_.calibDb);
+          calibResultReady_.store(true);
+        }
 
         // Copie vers un tampon de sortie libre.
         int slot = -1;
